@@ -420,4 +420,7 @@ worker.on("failed", (job, err) => {
   console.error(`[BullMQ Worker Event] Job ${job?.id} failed with error:`, err.message);
 });
 
-module.exports = worker;
+module.exports = {
+  worker,
+  processReviewJob
+};
