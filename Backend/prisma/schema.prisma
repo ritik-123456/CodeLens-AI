@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  githubId     String?      @unique
+  username     String?
+  name         String?
+  email        String?      @unique
+  password     String?
+  accessToken  String?
+  connectedAt  DateTime     @default(now())
+  repositories Repository[]
+}
+
+model Repository {
+  id                 String        @id @default(cuid())
+  githubId           BigInt?       @unique
+  name               String
+  owner              String
+  defaultBranch      String        @default("main")
+  description        String?
+  language           String?
+  isPrivate          Boolean       @default(false)
+  installationStatus String        @default("ACTIVE")
+  webhookStatus      String        @default("ACTIVE")
+  webhookId          String?
+  userId             String
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pullRequests       PullRequest[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+}
+
+model PullRequest {
+  id           String      @id @default(cuid())
+  githubPRId   BigInt?
+  number       Int
+  title        String
+  status       String      @default("OPEN")
+  headBranch   String?
+  baseBranch   String?
+  commitSha    String?
+  author       String?
+  repositoryId String
+  repository   Repository  @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  files        PRFile[]
+  reviews      Review[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([repositoryId, number])
+}
+
+model PRFile {
+  id            String          @id @default(cuid())
+  pullRequestId String
+  pullRequest   PullRequest     @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  filename      String
+  status        String          @default("modified")
+  additions     Int             @default(0)
+  deletions     Int             @default(0)
+  diff          String?         @db.Text
+  language      String?
+  summary       String?         @db.Text
+  comments      ReviewComment[]
+  createdAt     DateTime        @default(now())
+}
+
+model Review {
+  id               String          @id @default(cuid())
+  pullRequestId    String
+  pullRequest      PullRequest     @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  summary          String?         @db.Text
+  status           String          @default("COMPLETED")
+  commitSha        String?
+  totalFiles       Int             @default(0)
+  totalIssues      Int             @default(0)
+  processingTimeMs Int             @default(0)
+  comments         ReviewComment[]
+  createdAt        DateTime        @default(now())
+}
+
+model ReviewComment {
+  id           String      @id @default(cuid())
+  reviewId     String
+  review       Review      @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  fileId       String?
+  file         PRFile?     @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  filename     String
+  lineNumber   Int?
+  severity     String      @default("MEDIUM")
+  category     String      @default("Quality")
+  message      String      @db.Text
+  suggestion   String?     @db.Text
+  improvedCode String?     @db.Text
+  isResolved   Boolean     @default(false)
+  isOutdated   Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+}
