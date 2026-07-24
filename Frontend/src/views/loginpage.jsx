@@ -236,6 +236,7 @@ export default function LoginPage({ onLogin }) {
       headers: {
         'Content-Type': 'application/json'
       },
+      credentials: 'include',
       body: JSON.stringify(payload)
     })
       .then(async (res) => {
