@@ -22,25 +22,57 @@ passport.use(
         const name = profile.displayName || profile.username;
         const email = (profile.emails && profile.emails[0]) ? profile.emails[0].value : null;
 
-        // Upsert User in PostgreSQL database via Prisma
-        const user = await prisma.user.upsert({
-          where: { githubId },
-          update: {
-            username,
-            name,
-            email: email || undefined,
-            accessToken,
-            connectedAt: new Date()
-          },
-          create: {
-            githubId,
-            username,
-            name,
-            email,
-            accessToken,
-            connectedAt: new Date()
-          }
+        // 1. Find existing user by githubId
+        let user = await prisma.user.findUnique({
+          where: { githubId }
         });
+
+        if (user) {
+          // Update existing user with latest info and accessToken
+          user = await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              username,
+              name,
+              email: email || user.email,
+              accessToken,
+              connectedAt: new Date()
+            }
+          });
+        } else if (email) {
+          // 2. Check if a user with this email already exists (e.g., registered via email/pass)
+          user = await prisma.user.findUnique({
+            where: { email }
+          });
+
+          if (user) {
+            // Link GitHub account to existing user
+            user = await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                githubId,
+                username: user.username || username,
+                name: user.name || name,
+                accessToken,
+                connectedAt: new Date()
+              }
+            });
+          }
+        }
+
+        // 3. Create new user if no match found by githubId or email
+        if (!user) {
+          user = await prisma.user.create({
+            data: {
+              githubId,
+              username,
+              name,
+              email,
+              accessToken,
+              connectedAt: new Date()
+            }
+          });
+        }
 
         return done(null, user);
       } catch (err) {
