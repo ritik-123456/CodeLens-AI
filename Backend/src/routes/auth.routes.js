@@ -11,8 +11,8 @@ const frontendUrl = process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http:
 passport.use(
   new GitHubStrategy(
     {
-      clientID: process.env.GITHUB_CLIENT_ID,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET,
+      clientID: process.env.GITHUB_CLIENT_ID || 'Ov23liFfRc51qTsaMcM2',
+      clientSecret: process.env.GITHUB_CLIENT_SECRET || 'c3d88ea8d2eeadf4c8915b24dbc6ff373a8c761c',
       callbackURL: process.env.GITHUB_CALLBACK_URL || `${backendUrl}/auth/github/callback`
     },
     async (accessToken, refreshToken, profile, done) => {
@@ -65,18 +65,31 @@ passport.deserializeUser(async (id, done) => {
 });
 
 // Initiate GitHub OAuth Flow
-router.get('/github', passport.authenticate('github', { scope: ['user:email', 'repo', 'admin:repo_hook'] }));
+router.get('/github', (req, res, next) => {
+  console.log(`[OAuth] Initiating GitHub OAuth flow redirecting to GitHub...`);
+  passport.authenticate('github', { scope: ['user:email', 'repo', 'admin:repo_hook'] })(req, res, next);
+});
 
 // GitHub OAuth Callback Endpoint
-router.get(
-  '/github/callback',
-  (req, res, next) => {
-    passport.authenticate('github', { failureRedirect: frontendUrl })(req, res, next);
-  },
-  (req, res) => {
-    res.redirect(frontendUrl);
-  }
-);
+router.get('/github/callback', (req, res, next) => {
+  passport.authenticate('github', (err, user, info) => {
+    if (err || !user) {
+      console.error('[OAuth Callback Error]:', err || info || 'User authorization failed');
+      const redirectTarget = new URL(frontendUrl);
+      redirectTarget.searchParams.set('error', 'github_oauth_failed');
+      return res.redirect(redirectTarget.toString());
+    }
+    
+    req.logIn(user, (loginErr) => {
+      if (loginErr) {
+        console.error('[OAuth Session Login Error]:', loginErr);
+        return res.redirect(frontendUrl);
+      }
+      console.log(`[OAuth Success] User @${user.username || user.name} authenticated successfully.`);
+      return res.redirect(frontendUrl);
+    });
+  })(req, res, next);
+});
 
 // Get Currently Logged In User Status
 router.get('/me', (req, res) => {
