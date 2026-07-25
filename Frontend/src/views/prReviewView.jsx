@@ -59,6 +59,28 @@ export default function PrReviewView({
       {/* Sleek Top Navigation Header */}
       <header className="dash-header pr-view-header">
         <div className="pr-header-title" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <button
+            type="button"
+            className="btn-back-prs"
+            onClick={onClose}
+            title="Return to Pull Requests List"
+            style={{
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.18)',
+              color: '#e2e8f0',
+              borderRadius: '0.5rem',
+              padding: '0.35rem 0.75rem',
+              fontSize: '0.85rem',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            ← Back to PR List
+          </button>
           <span className="pr-repo-badge">
             {selectedRepo ? (selectedRepo.fullName || `${selectedRepo.owner || ''}/${selectedRepo.name || ''}`) : ''}
           </span>
@@ -165,9 +187,9 @@ export default function PrReviewView({
                 <div className="section-card workspace-empty">
                   <div className="empty-icon">🤖</div>
                   <h3>No AI Review Generated Yet</h3>
-                  <p>Run the review pipeline to analyze changed files with Gemini AI.</p>
+                  <p>Run the review pipeline to analyze changed files with AI.</p>
                   <button className="btn-run-review" onClick={() => onRunAiReview(fileFilter)} disabled={actionLoading}>
-                    ⚡ Run Gemini AI Review Pipeline
+                    ⚡ Run AI Review Pipeline
                   </button>
                 </div>
               ) : (
@@ -298,6 +320,30 @@ export default function PrReviewView({
 
         </div>
       </div>
+
+      {/* Backdrop Blur Overlay while AI Review is Running */}
+      {actionLoading && (
+        <div className="review-loading-overlay">
+          <div className="review-loading-card">
+            <div className="review-loading-spinner-wrapper">
+              <div className="review-loading-ring-outer"></div>
+              <div className="review-loading-ring-inner"></div>
+              <div className="review-loading-icon">🤖</div>
+            </div>
+
+            <h2 className="review-loading-title">Getting Review Ready...</h2>
+            
+            <p className="review-loading-subtitle">
+              Analyzing code diffs, detecting potential security vulnerabilities, and compiling automated recommendations.
+            </p>
+
+            <div className="review-loading-progress-badge">
+              <span className="review-loading-dot-pulse"></span>
+              <span>Processing AI Code Analysis</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification */}
       {toast && (

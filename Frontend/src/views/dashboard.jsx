@@ -88,20 +88,19 @@ export default function Dashboard({ user, onLogout }) {
   }
 
   // Phase 5: Fetch PRs for Selected Repository
-  const fetchRepoPulls = async (owner, repoName) => {
+  const fetchRepoPulls = async (owner, repoName, preserveSelection = false) => {
     setLoadingPulls(true)
-    setPulls([])
-    setSelectedPr(null)
-    setPrDetails(null)
+    if (!preserveSelection) {
+      setPulls([])
+      setSelectedPr(null)
+      setPrDetails(null)
+    }
     try {
       const res = await fetch(`${API_BASE_URL}/api/github/repos/${owner}/${repoName}/pulls`, { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
         if (Array.isArray(data)) {
           setPulls(data)
-          if (data.length > 0) {
-            handleSelectPr(data[0], owner, repoName)
-          }
         }
       }
     } catch (err) {
@@ -257,7 +256,7 @@ export default function Dashboard({ user, onLogout }) {
           if (pollData.status === 'COMPLETED') {
             clearInterval(interval)
             setActionLoading(false)
-            showToast('✨ Gemini AI Review completed successfully!')
+            showToast('✨ AI Review completed successfully!')
             setPrDetails(prev => ({
               ...prev,
               review: {
@@ -271,7 +270,7 @@ export default function Dashboard({ user, onLogout }) {
               }
             }))
             if (selectedRepo) {
-              handleSelectRepo(selectedRepo)
+              fetchRepoPulls(selectedRepo.owner, selectedRepo.name, true)
             }
           } else if (pollData.status === 'FAILED') {
             clearInterval(interval)
@@ -518,7 +517,7 @@ export default function Dashboard({ user, onLogout }) {
                 <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.35 3.12.85 0 .64.01 1.25.01 1.42 0 .21-.15.47-.55.38A8.006 8.006 0 0 1 0 8c0-4.42 3.58-8 8-8z" />
               </svg>
             </div>
-            <h2>Connect Your GitHub Account</h2>
+            <h3>Connect Your GitHub Account</h3>
             <p>
               Welcome, <strong>{user?.name || user?.email || 'Developer'}</strong>! Link your GitHub account to access your repositories, track pull requests, and start running automated AI code reviews.
             </p>
@@ -845,9 +844,9 @@ export default function Dashboard({ user, onLogout }) {
                     <div className="workspace-empty">
                       <div className="empty-icon">🔍</div>
                       <h3>No AI Review Generated Yet</h3>
-                      <p>Run the review pipeline or simulate a webhook event to analyze changed files with Gemini 3.5 LLM.</p>
+                      <p>Run the review pipeline or simulate a webhook event to analyze changed files with AI.</p>
                       <button className="btn-run-review" onClick={handleRunAiReview} disabled={actionLoading}>
-                        🚀 Run Gemini AI Review Pipeline
+                        🚀 Run AI Review Pipeline
                       </button>
                     </div>
                   ) : (
@@ -1077,6 +1076,29 @@ export default function Dashboard({ user, onLogout }) {
           )}
         </main>
       </div>
+
+      {/* Backdrop Blur Overlay while AI Review is Running */}
+      {actionLoading && (
+        <div className="review-loading-overlay">
+          <div className="review-loading-card">
+            <div className="review-loading-spinner-wrapper">
+              <div className="review-loading-ring-outer"></div>
+              <div className="review-loading-ring-inner"></div>
+              <div className="review-loading-icon">🤖</div>
+            </div>
+
+            <h2 className="review-loading-title">Getting Review Ready...</h2>
+            <p className="review-loading-subtitle">
+              Analyzing code diffs, detecting potential security vulnerabilities, and compiling automated recommendations.
+            </p>
+
+            <div className="review-loading-progress-badge">
+              <span className="review-loading-dot-pulse"></span>
+              <span>Processing AI Code Analysis</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notifications */}
       {toast && (
